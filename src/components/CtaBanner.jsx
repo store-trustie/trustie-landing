@@ -17,7 +17,9 @@ export default function CtaBanner() {
 
         {/* Right Action Button */}
         <a
-          href="#install"
+          href="https://apps.shopify.com/trustie-reviews"
+          target="_blank"
+          rel="noopener noreferrer"
           className="btn-cta-shopify shrink-0"
         >
           <img

@@ -2,6 +2,7 @@
 
 import { Play } from "lucide-react";
 import { useEffect, useState } from "react";
+import { openLiveDemo } from "@/utils/openDemo";
 
 function AnimatedCentralWidget() {
   const [activeWidget, setActiveWidget] = useState(0); // 0 = Video, 1 = Scrollable
@@ -174,7 +175,9 @@ export default function Hero() {
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8 md:mt-10 z-30 relative w-full sm:w-auto">
           {/* Primary Shopify CTA Button */}
           <a
-            href="#install"
+            href="https://apps.shopify.com/trustie-reviews"
+            target="_blank"
+            rel="noopener noreferrer"
             className="btn-primary-shopify px-7 py-3.5 rounded-xl text-base font-semibold w-full sm:w-auto"
           >
             <img src="/assets/shopfiy_logo_white.svg" alt="Shopify" width={20} height={20} className="object-contain" />
@@ -184,7 +187,8 @@ export default function Hero() {
           {/* Secondary Live Demo CTA Button */}
           <a
             href="#demo"
-            className="btn-secondary-demo px-7 py-3.5 rounded-xl text-base font-semibold w-full sm:w-auto"
+            onClick={openLiveDemo}
+            className="btn-secondary-demo px-7 py-3.5 rounded-xl text-base font-semibold w-full sm:w-auto cursor-pointer"
           >
             <div className="w-5 h-5 rounded-full bg-[#0089FF] text-white flex items-center justify-center shadow-sm">
               <Play className="w-2.5 h-2.5 fill-current ml-0.5" />

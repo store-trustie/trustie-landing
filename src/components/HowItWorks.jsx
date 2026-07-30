@@ -2,6 +2,7 @@
 
 import { Star } from "lucide-react";
 import { useEffect, useState } from "react";
+import { openLiveDemo } from "@/utils/openDemo";
 
 const block1ListItems = [
   "Advanced filtering and search",
@@ -176,7 +177,9 @@ export default function HowItWorks() {
           </div>
 
           <a
-            href="#install"
+            href="https://apps.shopify.com/trustie-reviews"
+            target="_blank"
+            rel="noopener noreferrer"
             className="btn-primary-shopify px-7 py-3.5 rounded-xl text-base font-semibold no-underline"
           >
             <span>Explore Dashboard</span>
@@ -211,7 +214,8 @@ export default function HowItWorks() {
 
           <a
             href="#demo"
-            className="btn-primary-shopify px-7 py-3.5 rounded-xl text-base font-semibold no-underline"
+            onClick={openLiveDemo}
+            className="btn-primary-shopify px-7 py-3.5 rounded-xl text-base font-semibold no-underline cursor-pointer"
           >
             <span>View Live Demo</span>
           </a>

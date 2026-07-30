@@ -26,7 +26,9 @@ export default function Header() {
         {/* Action Button */}
         <div className="hidden md:flex items-center">
           <a
-            href="#install"
+            href="https://apps.shopify.com/trustie-reviews"
+            target="_blank"
+            rel="noopener noreferrer"
             className="btn-primary-shopify px-5 py-2.5 rounded-xl text-sm font-semibold"
           >
             <img src="/assets/shopfiy_logo_white.svg" alt="Shopify" width={16} height={16} className="object-contain" />
@@ -54,7 +56,9 @@ export default function Header() {
           <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">Pricing</a>
           <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">FAQ</a>
           <a
-            href="#install"
+            href="https://apps.shopify.com/trustie-reviews"
+            target="_blank"
+            rel="noopener noreferrer"
             onClick={() => setMobileMenuOpen(false)}
             className="btn-primary-shopify py-3 rounded-xl text-center text-sm font-semibold mt-2"
           >

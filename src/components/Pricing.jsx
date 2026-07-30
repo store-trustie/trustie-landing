@@ -102,7 +102,9 @@ export default function Pricing() {
             </div>
 
             <a
-              href="#"
+              href="https://apps.shopify.com/trustie-reviews"
+              target="_blank"
+              rel="noopener noreferrer"
               className={`w-full inline-flex justify-center items-center px-6 py-4 rounded-xl text-[15px] font-semibold transition-all ${plan.popular
                 ? 'bg-[#0089FF] hover:bg-[#0076e0] text-white shadow-[0_4px_12px_rgba(0,137,255,0.3)] hover:-translate-y-0.5'
                 : 'bg-white hover:bg-[#F9FAFB] text-[#111] border border-[#EBEBEB] hover:border-[#D1D5DB]'
