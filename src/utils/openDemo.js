@@ -1,7 +1,7 @@
 export function openLiveDemo(e) {
   if (e && e.preventDefault) e.preventDefault();
 
-  const shopUrl = "https://trustie-reviews-2.myshopify.com/password";
+  const shopUrl = "https://demo.trustie.store/password";
   const devPassword = "trustie";
 
   const form = document.createElement("form");
