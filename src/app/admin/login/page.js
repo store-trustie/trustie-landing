@@ -2,26 +2,33 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Lock } from "lucide-react";
+import { ShieldCheck, Lock, Mail } from "lucide-react";
 
 export default function AdminLoginPage() {
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(null);
   const router = useRouter();
 
   const handleLogin = (e) => {
     e.preventDefault();
-    // Default admin key fallback is trustie2026 or custom
-    if (password === "trustie2026" || password === process.env.NEXT_PUBLIC_ADMIN_KEY) {
+
+    const targetEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "store.trustie@gmail.com";
+    const targetPassword = process.env.NEXT_PUBLIC_ADMIN_KEY || "vuXqy4-qubdik-sedziw";
+
+    if (
+      email.trim().toLowerCase() === targetEmail.toLowerCase() &&
+      password === targetPassword
+    ) {
       document.cookie = "trustie_admin_token=authenticated; path=/; max-age=86400";
       router.push("/admin");
     } else {
-      setError("Invalid Admin Passcode.");
+      setError("Invalid User ID or Password. Access Denied.");
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-4">
+    <div className="min-h-screen bg-[#FDFDFD] bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px] flex items-center justify-center p-4">
       <div className="bg-white border border-slate-200/80 rounded-3xl p-8 max-w-md w-full shadow-xl">
         <div className="w-12 h-12 rounded-2xl bg-[#0089FF]/10 text-[#0089FF] flex items-center justify-center mb-6 mx-auto">
           <ShieldCheck className="w-6 h-6" />
@@ -31,7 +38,7 @@ export default function AdminLoginPage() {
           Trustie Admin Portal
         </h1>
         <p className="text-sm text-center text-slate-500 mb-8">
-          Enter admin passcode to access blog editor & AI tools.
+          Enter admin credentials to access blog editor & AI tools.
         </p>
 
         {error && (
@@ -40,18 +47,36 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} className="space-y-5">
           <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Passcode
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              User ID
+            </label>
+            <div className="relative">
+              <input
+                type="text"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter User ID..."
+                className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm"
+                required
+              />
+              <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              Password
             </label>
             <div className="relative">
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter admin passcode..."
+                placeholder="Enter password..."
                 className="w-full pl-11 pr-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm"
+                required
               />
               <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-3.5" />
             </div>
@@ -59,15 +84,11 @@ export default function AdminLoginPage() {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-[#0089FF] text-white text-sm font-semibold hover:bg-[#0066CC] transition-all shadow-md hover:shadow-lg"
+            className="w-full py-3 rounded-xl bg-[#0089FF] text-white text-sm font-semibold hover:bg-[#0076E0] transition-all shadow-md hover:shadow-lg mt-2"
           >
-            Access Dashboard
+            Access Portal
           </button>
         </form>
-
-        <p className="text-xs text-center text-slate-400 mt-6">
-          Default Passcode: <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600">trustie2026</code>
-        </p>
       </div>
     </div>
   );
