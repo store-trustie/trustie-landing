@@ -2,28 +2,38 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck, Lock, Mail } from "lucide-react";
+import { ShieldCheck, Lock, Mail, Loader2 } from "lucide-react";
 
 export default function AdminLoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const router = useRouter();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
+    setLoading(true);
+    setError(null);
 
-    const targetEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "store.trustie@gmail.com";
-    const targetPassword = process.env.NEXT_PUBLIC_ADMIN_KEY || "vuXqy4-qubdik-sedziw";
+    try {
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
 
-    if (
-      email.trim().toLowerCase() === targetEmail.toLowerCase() &&
-      password === targetPassword
-    ) {
-      document.cookie = "trustie_admin_token=authenticated; path=/; max-age=86400";
-      router.push("/admin");
-    } else {
-      setError("Invalid User ID or Password. Access Denied.");
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        router.push("/admin");
+      } else {
+        setError(data.error || "Invalid User ID or Password. Access Denied.");
+      }
+    } catch (err) {
+      setError("An unexpected error occurred. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -42,7 +52,7 @@ export default function AdminLoginPage() {
         </p>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm text-center">
+          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm text-center font-medium">
             {error}
           </div>
         )}
@@ -84,9 +94,10 @@ export default function AdminLoginPage() {
 
           <button
             type="submit"
-            className="w-full py-3 rounded-xl bg-[#0089FF] text-white text-sm font-semibold hover:bg-[#0076E0] transition-all shadow-md hover:shadow-lg mt-2"
+            disabled={loading}
+            className="w-full py-3 rounded-xl bg-[#0089FF] text-white text-sm font-semibold hover:bg-[#0076E0] transition-all shadow-md hover:shadow-lg mt-2 flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            Access Portal
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Access Portal"}
           </button>
         </form>
       </div>
