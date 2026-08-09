@@ -1,7 +1,7 @@
 import { blogPosts } from "@/data/blogPosts";
 
 export default function sitemap() {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trustie.app";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trustie.store";
 
   const staticRoutes = [
     {

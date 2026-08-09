@@ -1,7 +1,7 @@
 export default function JsonLdArticle({ post }) {
   if (!post) return null;
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trustie.app";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trustie.store";
 
   const articleSchema = {
     "@context": "https://schema.org",

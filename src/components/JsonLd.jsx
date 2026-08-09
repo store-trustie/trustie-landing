@@ -6,8 +6,8 @@ export default function JsonLd() {
     "operatingSystem": "Shopify OS 2.0",
     "applicationCategory": "BusinessApplication",
     "applicationSubCategory": "eCommerce Review Management",
-    "url": "https://trustie.app",
-    "image": "https://trustie.app/trustie-tiny-ps.svg",
+    "url": "https://trustie.store",
+    "image": "https://trustie.store/trustie-tiny-ps.svg",
     "description": "AI-powered Shopify product review app. Collect photo & video reviews, import from AliExpress & CSV, display customizable widgets, and leverage AI autopilot responses.",
     "offers": {
       "@type": "AggregateOffer",
@@ -20,7 +20,7 @@ export default function JsonLd() {
     "author": {
       "@type": "Organization",
       "name": "Trustie",
-      "url": "https://trustie.app"
+      "url": "https://trustie.store"
     }
   };
 
@@ -28,8 +28,8 @@ export default function JsonLd() {
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "Trustie",
-    "url": "https://trustie.app",
-    "logo": "https://trustie.app/default-logo.svg",
+    "url": "https://trustie.store",
+    "logo": "https://trustie.store/default-logo.svg",
     "sameAs": []
   };
 

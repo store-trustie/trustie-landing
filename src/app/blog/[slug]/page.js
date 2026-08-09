@@ -25,7 +25,7 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trustie.app";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trustie.store";
 
   return {
     title: `${post.title} | Trustie Blog`,
