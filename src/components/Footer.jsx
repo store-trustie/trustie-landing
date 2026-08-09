@@ -62,9 +62,9 @@ export default function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Shopify App Store"
-                  className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-[#0089FF]/10 text-slate-600 hover:text-[#0089FF] border border-slate-200/80 flex items-center justify-center transition-all hover:-translate-y-0.5"
+                  className="group w-10 h-10 rounded-xl bg-slate-100 hover:bg-[#0089FF]/10 text-slate-600 hover:text-[#0089FF] border border-slate-200/80 flex items-center justify-center transition-all hover:-translate-y-0.5"
                 >
-                  <img src="/assets/shopfiy_logo_blue.svg" alt="Shopify" width={20} height={20} className="w-5 h-5 object-contain" />
+                  <img src="/assets/shopfiy_logo_blue.svg" alt="Shopify" width={20} height={20} className="w-5 h-5 object-contain grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-200" />
                 </a>
 
                 <a
