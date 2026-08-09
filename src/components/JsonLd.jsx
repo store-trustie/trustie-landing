@@ -33,7 +33,8 @@ export default function JsonLd() {
     "sameAs": [
       "https://www.youtube.com/@trustie-store",
       "https://x.com/trustie_reivews",
-      "https://apps.shopify.com/trustie-reviews"
+      "https://apps.shopify.com/trustie-reviews",
+      "https://www.trustpilot.com/review/trustie.store"
     ]
   };
 
