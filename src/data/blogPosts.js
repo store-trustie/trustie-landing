@@ -19,9 +19,9 @@ export const blogPosts = [
     readTime: "5 min read",
     featured: true,
     author: {
-      name: "Sunay Bulut",
-      role: "E-Commerce Growth Lead",
-      avatar: "/assets/author-sunay.png",
+      name: "Trustie Team",
+      role: "E-Commerce Growth Team",
+      avatar: "/default-logo.svg",
     },
     directAnswer:
       "To collect 5-star photo and video reviews on Shopify: 1) Automate post-purchase email requests 7-14 days after delivery. 2) Offer instant discount coupons for photo/video uploads. 3) Display star badges and review widgets on high-traffic product pages. 4) Use 1-click review submission forms without forcing customer logins. 5) Automate review publishing using AI Autopilot.",
@@ -97,9 +97,9 @@ export const blogPosts = [
     readTime: "6 min read",
     featured: false,
     author: {
-      name: "Sunay Bulut",
-      role: "E-Commerce Growth Lead",
-      avatar: "/assets/author-sunay.png",
+      name: "Trustie Team",
+      role: "E-Commerce Growth Team",
+      avatar: "/default-logo.svg",
     },
     directAnswer:
       "AI Review Autopilot reduces cart abandonment by automatically generating instant pros and cons summaries of customer reviews, auto-publishing high-rating reviews, and delivering instant personalized replies to customer Q&As 24/7.",
