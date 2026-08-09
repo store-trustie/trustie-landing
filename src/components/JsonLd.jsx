@@ -30,7 +30,11 @@ export default function JsonLd() {
     "name": "Trustie",
     "url": "https://trustie.store",
     "logo": "https://trustie.store/default-logo.svg",
-    "sameAs": []
+    "sameAs": [
+      "https://www.youtube.com/@trustie-store",
+      "https://x.com/trustie_reivews",
+      "https://apps.shopify.com/trustie-reviews"
+    ]
   };
 
   const faqSchema = {
