@@ -6,11 +6,12 @@ export default function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/"],
+        disallow: ["/admin/", "/admin", "/api/"],
       },
       {
         userAgent: ["GPTBot", "Google-Extended", "PerplexityBot", "ClaudeBot", "CCBot"],
         allow: "/",
+        disallow: ["/admin/", "/admin", "/api/"],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

@@ -1,23 +1,27 @@
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import CtaBanner from "@/components/CtaBanner";
 import Container from "@/components/ui/Container";
-import Badge from "@/components/ui/Badge";
-import BlogCard from "@/components/blog/BlogCard";
 import JsonLdArticle from "@/components/blog/JsonLdArticle";
-import { blogPosts, getBlogPostBySlug, getRelatedPosts } from "@/data/blogPosts";
-import { ArrowLeft, Calendar, Clock, Share2, Sparkles, User } from "lucide-react";
+import ReadingProgressBar from "@/components/blog/ReadingProgressBar";
+import NewsletterForm from "@/components/blog/NewsletterForm";
+import BlogCard from "@/components/blog/BlogCard";
+import { getBlogPostBySlug, getAllBlogPosts } from "@/lib/blog";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+
+export const dynamicParams = true;
+export const revalidate = 0;
 
 export async function generateStaticParams() {
-  return blogPosts.map((post) => ({
+  const posts = await getAllBlogPosts();
+  return posts.map((post) => ({
     slug: post.slug,
   }));
 }
 
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
-  const post = getBlogPostBySlug(resolvedParams.slug);
+  const post = await getBlogPostBySlug(resolvedParams.slug);
 
   if (!post) {
     return {
@@ -46,8 +50,7 @@ export async function generateMetadata({ params }) {
       url: `${siteUrl}/blog/${post.slug}`,
       siteName: "Trustie Reviews Blog",
       type: "article",
-      publishedTime: post.publishedAtIso,
-      authors: [post.author.name],
+      authors: [post.author?.name || "Trustie Team"],
     },
     twitter: {
       card: "summary_large_image",
@@ -59,114 +62,157 @@ export async function generateMetadata({ params }) {
 
 export default async function BlogPostPage({ params }) {
   const resolvedParams = await params;
-  const post = getBlogPostBySlug(resolvedParams.slug);
+  const post = await getBlogPostBySlug(resolvedParams.slug);
 
   if (!post) {
     notFound();
   }
 
-  const relatedPosts = getRelatedPosts(post.slug, 3);
+  const allPosts = await getAllBlogPosts();
+  const relatedPosts = allPosts
+    .filter((p) => p.slug !== post.slug)
+    .slice(0, 3);
+
+  const defaultImages = [
+    "https://images.unsplash.com/photo-1556742049-0a67daf64f42?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
+    "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80",
+  ];
+
+  const coverSrc =
+    post.coverImage && post.coverImage.startsWith("http")
+      ? post.coverImage
+      : defaultImages[Math.abs(post.slug?.length || 0) % defaultImages.length];
+
+  // Extract <p class="lead"> from post.content to place it BEFORE cover photo under H1 Title
+  let leadHtml = "";
+  let bodyContent = post.content || "";
+
+  const leadMatch = bodyContent.match(/<p class="lead">(.*?)<\/p>/s);
+  if (leadMatch) {
+    leadHtml = leadMatch[1];
+    bodyContent = bodyContent.replace(leadMatch[0], "").trim();
+  } else if (post.excerpt) {
+    leadHtml = post.excerpt;
+  }
 
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8FAFC] text-[#0F172A] p-2 sm:p-4 md:p-6 lg:p-8">
+    <div className="flex flex-col min-h-screen bg-[#FDFDFD] bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px] text-[#0F172A]">
+      {/* Top Reading Progress Line */}
+      <ReadingProgressBar />
+
       {/* Article Schema for Google AI Overviews & SEO */}
       <JsonLdArticle post={post} />
 
-      {/* Top Navigation Wrapper */}
-      <div className="hero-wrapper w-full relative overflow-hidden pb-6 pt-2">
+      {/* Top Header Wrapper with Balanced Vertical Spacing & Offset */}
+      <div className="w-full pt-4 sm:pt-6 md:pt-8 pb-4 sm:pb-6 mb-8 sm:mb-10 md:mb-12">
         <Header />
       </div>
 
-      <main className="flex-1 w-full mt-6">
-        <Container className="py-6 sm:py-10">
+      <main className="flex-1 w-full">
+        <Container>
           {/* Back to Blog Breadcrumb */}
-          <div className="mb-8">
+          <div className="mb-6">
             <a
               href="/blog"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#0089FF] transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-[#0089FF] transition-colors bg-white px-4 py-2 rounded-xl border border-slate-200/80 shadow-2xs"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Blog</span>
+              <ArrowLeft className="w-3.5 h-3.5 text-[#0089FF]" />
+              <span>Back to Blog Articles</span>
             </a>
           </div>
 
-          {/* Article Header Header Section */}
-          <header className="max-w-4xl mx-auto mb-10 text-center sm:text-left">
-            <div className="flex items-center justify-center sm:justify-start gap-3 mb-4">
-              <Badge variant="primary">{post.category}</Badge>
-              <span className="text-xs text-slate-500 font-medium">{post.readTime}</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#0F172A] tracking-tight leading-tight mb-6">
-              {post.title}
-            </h1>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-slate-200/80 text-sm text-slate-600">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#0089FF]/10 text-[#0089FF] font-bold flex items-center justify-center border border-[#0089FF]/20">
-                  {post.author.name[0]}
-                </div>
-                <div>
-                  <div className="font-semibold text-[#0F172A]">{post.author.name}</div>
-                  <div className="text-xs text-slate-500">{post.author.role}</div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4 text-xs sm:text-sm text-slate-500 font-medium">
-                <span className="flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-slate-400" />
-                  {post.publishedAt}
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-slate-400" />
-                  {post.readTime}
+          {/* Main Outer Container - Pure White */}
+          <div className="bg-white border border-slate-200/80 rounded-[32px] p-5 sm:p-8 md:p-10 lg:p-12 shadow-2xs mb-16">
+            {/* Header Section */}
+            <header className="max-w-5xl mx-auto mb-8">
+              <div className="mb-3">
+                <span className="inline-block bg-slate-100 text-[#0089FF] text-xs font-semibold px-3 py-1 rounded-full">
+                  {post.category || "Shopify Growth"}
                 </span>
               </div>
-            </div>
-          </header>
 
-          {/* Direct Answer / Key Takeaways Box (GEO AI Overview Optimization) */}
-          {post.directAnswer && (
-            <div className="max-w-4xl mx-auto mb-10 bg-gradient-to-r from-blue-50 to-indigo-50/60 border border-[#0089FF]/30 rounded-2xl p-6 sm:p-8 shadow-xs">
-              <div className="flex items-center gap-2 text-[#0089FF] font-bold text-sm uppercase tracking-wider mb-2">
-                <Sparkles className="w-4 h-4" />
-                <span>Quick Summary / Key Takeaway</span>
+              <div className="text-slate-500 text-xs sm:text-sm font-normal mb-4">
+                {post.date}
               </div>
-              <p className="text-slate-800 text-base sm:text-lg leading-relaxed font-medium">
-                {post.directAnswer}
-              </p>
-            </div>
-          )}
 
-          {/* Main Article Content Body */}
-          <article className="max-w-4xl mx-auto bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-10 md:p-12 shadow-xs mb-16">
-            <div
-              className="prose prose-slate prose-lg max-w-none 
-                prose-headings:font-bold prose-headings:text-[#0F172A] prose-headings:tracking-tight 
-                prose-h2:text-2xl prose-h2:sm:text-3xl prose-h2:mt-8 prose-h2:mb-4 
-                prose-p:text-slate-600 prose-p:leading-relaxed prose-p:mb-5 
-                prose-li:text-slate-600 prose-ul:my-4 prose-ol:my-4
-                prose-a:text-[#0089FF] prose-a:no-underline hover:prose-a:underline font-normal"
-              dangerouslySetInnerHTML={{ __html: post.content }}
-            />
-          </article>
+              {/* Title */}
+              <h1 className="text-3xl sm:text-4xl font-semibold text-[#0F172A] tracking-tight leading-tight mb-4">
+                {post.title}
+              </h1>
 
-          {/* Related Articles Section */}
+              {/* 1. p.lead Paragraph (Placed IMMEDIATELY under H1 Title, BEFORE Cover Photo) */}
+              {leadHtml && (
+                <p
+                  className="text-[#475569] text-base sm:text-lg leading-relaxed font-normal mb-8"
+                  dangerouslySetInnerHTML={{ __html: leadHtml }}
+                />
+              )}
+
+              {/* 2. Wide Featured Cover Image */}
+              <div className="w-full h-[260px] sm:h-[360px] md:h-[400px] rounded-[24px] overflow-hidden bg-slate-100 shadow-2xs border border-slate-200/60 mb-8">
+                <img
+                  src={coverSrc}
+                  alt={post.title}
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+
+              {/* 3. AI Özet / GEO Direct Answer (Placed AFTER Cover Photo) */}
+              {post.directAnswer && (
+                <div className="py-2">
+                  <p className="text-[#334155] text-base sm:text-lg leading-relaxed font-normal italic">
+                    “{post.directAnswer}”
+                  </p>
+                </div>
+              )}
+            </header>
+
+            {/* Article Content Container */}
+            <article className="max-w-5xl mx-auto">
+              <div
+                className="article-body"
+                dangerouslySetInnerHTML={{ __html: bodyContent }}
+              />
+            </article>
+          </div>
+
+          {/* "Read Our Next Article" Slider / Section */}
           {relatedPosts.length > 0 && (
-            <div className="max-w-7xl mx-auto mb-16">
-              <h3 className="text-2xl font-bold text-[#0F172A] tracking-tight mb-6">
-                Related Growth Articles
-              </h3>
+            <div className="mb-16">
+              <div className="flex items-center justify-between gap-4 mb-8">
+                <h3 className="text-2xl font-semibold text-[#0F172A] tracking-tight">
+                  Read Our Next Article
+                </h3>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    className="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-slate-700 transition-colors shadow-2xs"
+                    title="Previous Article"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    className="w-9 h-9 rounded-full bg-slate-800 text-white flex items-center justify-center hover:bg-slate-700 transition-colors shadow-2xs"
+                    title="Next Article"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {relatedPosts.map((relPost) => (
-                  <BlogCard key={relPost.id} post={relPost} />
+                  <BlogCard key={relPost.id || relPost.slug} post={relPost} />
                 ))}
               </div>
             </div>
           )}
 
-          {/* Bottom CTA Banner */}
-          <CtaBanner />
+          {/* Newsletter Subscribe Banner */}
+          <NewsletterForm />
         </Container>
       </main>
 
