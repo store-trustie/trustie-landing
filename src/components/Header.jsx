@@ -17,10 +17,11 @@ export default function Header() {
         
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-8">
-          <a href="#features" className="hero-nav-link">Features</a>
-          <a href="#how-it-works" className="hero-nav-link">How It Works</a>
-          <a href="#pricing" className="hero-nav-link">Pricing</a>
-          <a href="#faq" className="hero-nav-link">FAQ</a>
+          <a href="/#features" className="hero-nav-link">Features</a>
+          <a href="/#how-it-works" className="hero-nav-link">How It Works</a>
+          <a href="/#pricing" className="hero-nav-link">Pricing</a>
+          <a href="/#faq" className="hero-nav-link">FAQ</a>
+          <a href="/blog" className="hero-nav-link text-[#0089FF] font-semibold">Blog</a>
         </nav>
 
         {/* Action Button */}
@@ -51,10 +52,11 @@ export default function Header() {
       {/* Mobile Menu Dropdown */}
       {mobileMenuOpen && (
         <div className="mt-2 bg-white border border-gray-100 rounded-2xl shadow-xl p-4 md:hidden flex flex-col gap-3 z-50">
-          <a href="#features" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">Features</a>
-          <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">How It Works</a>
-          <a href="#pricing" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">Pricing</a>
-          <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">FAQ</a>
+          <a href="/#features" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">Features</a>
+          <a href="/#how-it-works" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">How It Works</a>
+          <a href="/#pricing" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">Pricing</a>
+          <a href="/#faq" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link py-2 px-3 hover:bg-gray-50 rounded-lg">FAQ</a>
+          <a href="/blog" onClick={() => setMobileMenuOpen(false)} className="hero-nav-link text-[#0089FF] font-semibold py-2 px-3 hover:bg-gray-50 rounded-lg">Blog</a>
           <a
             href="https://apps.shopify.com/trustie-reviews"
             target="_blank"

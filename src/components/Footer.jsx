@@ -59,10 +59,11 @@ export default function Footer() {
                 <div>
                   <h4 className="text-[#0F172A] font-bold mb-4 text-base">Product</h4>
                   <ul className="space-y-3 text-[15px]">
-                    <li><a href="#features" className="footer-link">Features</a></li>
-                    <li><a href="#how-it-works" className="footer-link">How It Works</a></li>
-                    <li><a href="#pricing" className="footer-link">Pricing</a></li>
-                    <li><a href="#faq" className="footer-link">FAQ</a></li>
+                    <li><a href="/#features" className="footer-link">Features</a></li>
+                    <li><a href="/#how-it-works" className="footer-link">How It Works</a></li>
+                    <li><a href="/#pricing" className="footer-link">Pricing</a></li>
+                    <li><a href="/#faq" className="footer-link">FAQ</a></li>
+                    <li><a href="/blog" className="footer-link font-semibold text-[#0089FF]">Blog</a></li>
                   </ul>
                 </div>
 
