@@ -1,6 +1,7 @@
 import { Inter } from "next/font/google";
 import "./globals.css";
 import JsonLd from "@/components/JsonLd";
+import CookieBanner from "@/components/CookieBanner";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -69,7 +70,10 @@ export default function RootLayout({ children }) {
       <head>
         <JsonLd />
       </head>
-      <body className="min-h-full flex flex-col bg-[#FDFDFD] text-[#111111]">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#FDFDFD] text-[#111111]">
+        {children}
+        <CookieBanner />
+      </body>
     </html>
   );
 }
