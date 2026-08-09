@@ -1,4 +1,5 @@
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 import JsonLd from "@/components/JsonLd";
 import CookieBanner from "@/components/CookieBanner";
@@ -9,6 +10,7 @@ const inter = Inter({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://trustie.store";
+const gaId = process.env.NEXT_PUBLIC_GA_ID || "G-KHJC3FY127";
 
 export const metadata = {
   metadataBase: new URL(siteUrl),
@@ -71,6 +73,35 @@ export default function RootLayout({ children }) {
         <JsonLd />
       </head>
       <body className="min-h-full flex flex-col bg-[#FDFDFD] text-[#111111]">
+        {/* Google Tag (gtag.js) GA4 */}
+        <Script
+          strategy="afterInteractive"
+          src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+        />
+        <Script
+          id="google-analytics"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+
+              // Default Consent Mode v2 setup
+              try {
+                const consent = localStorage.getItem('trustie_cookie_consent');
+                gtag('consent', 'default', {
+                  'analytics_storage': consent === 'granted' ? 'granted' : 'denied',
+                  'ad_storage': consent === 'granted' ? 'granted' : 'denied',
+                });
+              } catch(e) {}
+
+              gtag('config', '${gaId}', {
+                page_path: window.location.pathname,
+              });
+            `,
+          }}
+        />
         {children}
         <CookieBanner />
       </body>
