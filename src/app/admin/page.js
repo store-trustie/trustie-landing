@@ -17,9 +17,11 @@ import {
   LogOut,
   RefreshCw,
   Users,
+  Loader2,
 } from "lucide-react";
 
 export default function AdminDashboardPage() {
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
@@ -27,12 +29,13 @@ export default function AdminDashboardPage() {
   const router = useRouter();
 
   useEffect(() => {
-    // Basic auth check
+    // Secure client-side auth check
     const cookies = document.cookie;
     if (!cookies.includes("trustie_admin_token=authenticated")) {
-      router.push("/admin/login");
+      router.replace("/admin/login");
       return;
     }
+    setIsAuthorized(true);
     loadPosts();
   }, [router]);
 
@@ -48,211 +51,243 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm("Are you sure you want to delete this blog post?")) return;
-    try {
-      await deleteBlogPost(id);
-      setActionMessage("Post deleted successfully.");
-      loadPosts();
-    } catch (e) {
-      alert(`Delete error: ${e.message}`);
+  const handleDelete = async (slug, title) => {
+    if (window.confirm(`Are you sure you want to delete "${title}"?`)) {
+      try {
+        await deleteBlogPost(slug);
+        setPosts((prev) => prev.filter((p) => p.slug !== slug));
+        setActionMessage(`Deleted post "${title}" successfully.`);
+        setTimeout(() => setActionMessage(null), 4000);
+      } catch (e) {
+        alert("Failed to delete post: " + e.message);
+      }
     }
   };
 
-  const handleAiGenerated = async (aiPost) => {
+  const handleTogglePublish = async (post) => {
+    const newStatus = !post.published;
     try {
-      const saved = await saveBlogPost({
-        ...aiPost,
-        published: true,
-      });
-      setActionMessage(`AI Post "${saved.title}" created & published!`);
-      loadPosts();
+      const updatedPost = { ...post, published: newStatus };
+      await saveBlogPost(updatedPost);
+      setPosts((prev) =>
+        prev.map((p) => (p.slug === post.slug ? updatedPost : p))
+      );
+      setActionMessage(
+        `Post "${post.title}" is now ${newStatus ? "Published" : "Draft"}.`
+      );
+      setTimeout(() => setActionMessage(null), 4000);
     } catch (e) {
-      // If Supabase not connected, open in editor directly
-      setActionMessage("AI generated article! You can review & save it.");
-      sessionStorage.setItem("draft_post", JSON.stringify(aiPost));
-      router.push("/admin/editor/new");
+      alert("Failed to update status: " + e.message);
     }
   };
 
   const handleLogout = () => {
-    document.cookie = "trustie_admin_token=; path=/; max-age=0";
-    router.push("/admin/login");
+    document.cookie =
+      "trustie_admin_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    router.replace("/admin/login");
   };
 
+  // Strictly block rendering of ANY admin UI until authenticated
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-slate-300 font-mono text-sm bg-slate-800/80 px-6 py-4 rounded-2xl border border-slate-700/60 shadow-xl">
+          <Loader2 className="w-5 h-5 animate-spin text-[#0089FF]" />
+          <span>Verifying Admin Authorization...</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#FDFDFD] text-slate-800">
-      {/* Admin Top Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-8 font-sans">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-800/80 border border-slate-700/60 p-6 rounded-3xl backdrop-blur-xl">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-[#0089FF] text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            <div className="w-12 h-12 rounded-2xl bg-[#0089FF]/10 text-[#0089FF] flex items-center justify-center font-bold text-xl">
               T
             </div>
             <div>
-              <span className="font-bold text-slate-900 text-base">Trustie Admin</span>
-              <span className="ml-2 text-xs bg-[#0089FF]/10 text-[#0089FF] px-2 py-0.5 rounded-full font-medium">
-                Blog Manager
-              </span>
+              <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
+                Admin Control Center
+                <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono font-medium px-2.5 py-0.5 rounded-full">
+                  Secured
+                </span>
+              </h1>
+              <p className="text-sm text-slate-400">
+                Manage your blog posts, AI content generator & subscribers
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link
-              href="/blog"
-              target="_blank"
-              className="text-xs font-semibold text-slate-600 hover:text-[#0089FF] transition-colors flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/60"
+              href="/admin/subscribers"
+              className="px-4 py-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-white text-sm font-semibold transition-colors flex items-center gap-2 border border-slate-600/50"
             >
-              View Live Blog <ExternalLink className="w-3.5 h-3.5" />
+              <Users className="w-4 h-4 text-emerald-400" />
+              <span>Subscribers</span>
             </Link>
+
+            <button
+              onClick={() => setIsAiModalOpen(true)}
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#0089FF] to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-sm font-semibold transition-all shadow-lg hover:shadow-blue-500/25 flex items-center gap-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>Generate with AI</span>
+            </button>
+
+            <Link
+              href="/admin/editor/new"
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition-colors flex items-center gap-2"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New Post</span>
+            </Link>
+
             <button
               onClick={handleLogout}
-              className="text-xs font-semibold text-slate-500 hover:text-red-600 p-2 rounded-xl hover:bg-red-50 transition-colors"
+              className="p-2.5 rounded-xl bg-slate-800 text-slate-400 hover:text-red-400 hover:bg-slate-700/80 transition-colors border border-slate-700"
               title="Logout"
             >
               <LogOut className="w-4 h-4" />
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
         {actionMessage && (
-          <div className="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between">
-            <span className="flex items-center gap-2 font-medium">
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-              {actionMessage}
-            </span>
-            <button
-              onClick={() => setActionMessage(null)}
-              className="text-emerald-700 hover:text-emerald-900 text-xs font-bold"
-            >
-              Dismiss
-            </button>
+          <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-sm flex items-center gap-2 animate-fade-in">
+            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{actionMessage}</span>
           </div>
         )}
 
-        {/* Dashboard Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Blog Articles
-            </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              Create, edit, or generate GEO-optimized SEO articles powered by Gemini AI.
-            </p>
+        {/* Quick Stats Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-slate-800/40 border border-slate-800 p-5 rounded-2xl flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 font-medium">Total Posts</p>
+              <p className="text-xl font-bold text-white">{posts.length}</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Link
-              href="/admin/subscribers"
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-sm font-semibold transition-all flex items-center gap-2"
-            >
-              <Users className="w-4 h-4 text-[#0089FF]" />
-              Leads
-            </Link>
-            <button
-              onClick={() => setIsAiModalOpen(true)}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0089FF] to-indigo-600 text-white text-sm font-semibold hover:shadow-lg transition-all flex items-center gap-2 shadow-md hover:-translate-y-0.5"
-            >
-              <Sparkles className="w-4 h-4" />
-              Generate with AI
-            </button>
-            <Link
-              href="/admin/editor/new"
-              className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition-all flex items-center gap-2 shadow-md hover:-translate-y-0.5"
-            >
-              <Plus className="w-4 h-4" />
-              New Post
-            </Link>
+          <div className="bg-slate-800/40 border border-slate-800 p-5 rounded-2xl flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+              <CheckCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 font-medium">Published</p>
+              <p className="text-xl font-bold text-white">
+                {posts.filter((p) => p.published).length}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-slate-800/40 border border-slate-800 p-5 rounded-2xl flex items-center gap-4">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
+              <FileText className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 font-medium">Drafts</p>
+              <p className="text-xl font-bold text-white">
+                {posts.filter((p) => !p.published).length}
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Posts Table / Cards */}
-        {loading ? (
-          <div className="p-12 text-center bg-white border border-slate-200 rounded-3xl">
-            <RefreshCw className="w-6 h-6 text-[#0089FF] animate-spin mx-auto mb-3" />
-            <p className="text-sm text-slate-500 font-medium">Loading articles...</p>
-          </div>
-        ) : posts.length === 0 ? (
-          <div className="p-12 text-center bg-white border border-slate-200 rounded-3xl shadow-sm">
-            <BookOpen className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-slate-800">No blog posts found</h3>
-            <p className="text-sm text-slate-500 mb-6 max-w-sm mx-auto">
-              Start by generating your first SEO article using AI or write one manually.
-            </p>
+        {/* Posts Table */}
+        <div className="bg-slate-800/80 border border-slate-700/60 rounded-3xl overflow-hidden backdrop-blur-xl">
+          <div className="px-6 py-5 border-b border-slate-700/60 flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white">Blog Articles</h2>
             <button
-              onClick={() => setIsAiModalOpen(true)}
-              className="px-6 py-2.5 rounded-xl bg-[#0089FF] text-white text-sm font-semibold inline-flex items-center gap-2"
+              onClick={loadPosts}
+              className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors"
             >
-              <Sparkles className="w-4 h-4" />
-              Generate First Post
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+              <span>Refresh</span>
             </button>
           </div>
-        ) : (
-          <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+
+          {loading ? (
+            <div className="p-12 text-center text-slate-400 font-mono text-sm">
+              Loading articles...
+            </div>
+          ) : posts.length === 0 ? (
+            <div className="p-12 text-center text-slate-400">
+              No blog posts found. Click "Generate with AI" or "New Post" to add one!
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm border-collapse">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    <th className="py-4 px-6">Title & Category</th>
-                    <th className="py-4 px-6">Date</th>
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="bg-slate-900/50 text-xs uppercase text-slate-400 tracking-wider font-mono border-b border-slate-700/60">
+                  <tr>
+                    <th className="py-4 px-6">Title</th>
+                    <th className="py-4 px-6">Category</th>
                     <th className="py-4 px-6">Status</th>
+                    <th className="py-4 px-6">Date</th>
                     <th className="py-4 px-6 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-700/50">
                   {posts.map((post) => (
-                    <tr key={post.id || post.slug} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-4 px-6">
-                        <div className="font-bold text-slate-900 line-clamp-1">{post.title}</div>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="text-xs text-[#0089FF] font-medium bg-[#0089FF]/10 px-2 py-0.5 rounded-md">
-                            {post.category}
-                          </span>
-                          <span className="text-xs text-slate-400 font-mono">/{post.slug}</span>
+                    <tr key={post.id || post.slug} className="hover:bg-slate-700/30 transition-colors">
+                      <td className="py-4 px-6 font-semibold text-white max-w-md">
+                        <div className="line-clamp-1">{post.title}</div>
+                        <div className="text-xs text-slate-400 font-mono font-normal line-clamp-1 mt-0.5">
+                          /blog/{post.slug}
                         </div>
                       </td>
-                      <td className="py-4 px-6 text-slate-500 text-xs font-medium">
-                        {post.date}
-                      </td>
-                      <td className="py-4 px-6">
-                        <span
-                          className={`text-xs font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 ${
-                            post.published !== false
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-amber-50 text-amber-700 border border-amber-200"
-                          }`}
-                        >
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              post.published !== false ? "bg-emerald-500" : "bg-amber-500"
-                            }`}
-                          />
-                          {post.published !== false ? "Published" : "Draft"}
+
+                      <td className="py-4 px-6 whitespace-nowrap">
+                        <span className="text-xs bg-slate-700 text-slate-200 px-2.5 py-1 rounded-lg">
+                          {post.category || "Shopify Growth"}
                         </span>
                       </td>
-                      <td className="py-4 px-6 text-right">
+
+                      <td className="py-4 px-6 whitespace-nowrap">
+                        <button
+                          onClick={() => handleTogglePublish(post)}
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-full transition-colors ${
+                            post.published
+                              ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                              : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                          }`}
+                        >
+                          {post.published ? "Published" : "Draft"}
+                        </button>
+                      </td>
+
+                      <td className="py-4 px-6 whitespace-nowrap text-xs text-slate-400 font-mono">
+                        {post.date || post.createdAt || "Recent"}
+                      </td>
+
+                      <td className="py-4 px-6 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-2">
                           <Link
                             href={`/blog/${post.slug}`}
                             target="_blank"
-                            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
+                            className="p-2 rounded-lg bg-slate-700/50 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
                             title="View Public Post"
                           >
                             <ExternalLink className="w-4 h-4" />
                           </Link>
+
                           <Link
-                            href={`/admin/editor/${post.id || post.slug}`}
-                            className="p-2 text-slate-600 hover:text-[#0089FF] hover:bg-[#0089FF]/10 rounded-xl transition-colors"
+                            href={`/admin/editor/${post.slug}`}
+                            className="p-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 text-[#0089FF] transition-colors"
                             title="Edit Post"
                           >
                             <Edit className="w-4 h-4" />
                           </Link>
+
                           <button
-                            onClick={() => handleDelete(post.id || post.slug)}
-                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors"
+                            onClick={() => handleDelete(post.slug, post.title)}
+                            className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-colors"
                             title="Delete Post"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -264,15 +299,24 @@ export default function AdminDashboardPage() {
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </div>
+      </div>
 
-      {/* AI Modal */}
+      {/* AI Generator Modal */}
       <AiGeneratorModal
         isOpen={isAiModalOpen}
         onClose={() => setIsAiModalOpen(false)}
-        onGenerated={handleAiGenerated}
+        onGenerated={async (generatedPost) => {
+          try {
+            await saveBlogPost(generatedPost);
+            await loadPosts();
+            setActionMessage(`AI Post "${generatedPost.title}" generated & saved!`);
+            setTimeout(() => setActionMessage(null), 5000);
+          } catch (e) {
+            alert("Error saving generated post: " + e.message);
+          }
+        }}
       />
     </div>
   );

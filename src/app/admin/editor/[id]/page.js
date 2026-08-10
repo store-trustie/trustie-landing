@@ -18,6 +18,7 @@ import {
   User,
   ListOrdered,
   Eye,
+  Loader2,
 } from "lucide-react";
 
 export default function AdminEditorPage({ params }) {
@@ -25,6 +26,7 @@ export default function AdminEditorPage({ params }) {
   const id = resolvedParams.id;
   const isNew = id === "new";
 
+  const [isAuthorized, setIsAuthorized] = useState(false);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -46,12 +48,13 @@ export default function AdminEditorPage({ params }) {
   const router = useRouter();
 
   useEffect(() => {
-    // Basic auth check
+    // Auth check
     const cookies = document.cookie;
     if (!cookies.includes("trustie_admin_token=authenticated")) {
-      router.push("/admin/login");
+      router.replace("/admin/login");
       return;
     }
+    setIsAuthorized(true);
 
     if (isNew) {
       // Check if draft in session storage from AI generator
@@ -97,62 +100,19 @@ export default function AdminEditorPage({ params }) {
         setContent(post.content || "");
         setPublished(post.published !== false);
         setFaqs(post.faqs || []);
-      } else {
-        setError("Article not found in database or static files.");
       }
     } catch (e) {
-      setError(`Failed to load post: ${e.message}`);
+      console.error("Failed to load post:", e);
+      setError("Failed to load post details.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleTitleChange = (val) => {
-    setTitle(val);
-    if (isNew && !slug) {
-      setSlug(
-        val
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)+/g, "")
-      );
-    }
-  };
-
-  // Key Takeaways Handlers
-  const handleAddKeyTakeaway = () => {
-    setKeyTakeaways([...keyTakeaways, ""]);
-  };
-
-  const handleKeyTakeawayChange = (index, value) => {
-    const updated = [...keyTakeaways];
-    updated[index] = value;
-    setKeyTakeaways(updated);
-  };
-
-  const handleRemoveKeyTakeaway = (index) => {
-    setKeyTakeaways(keyTakeaways.filter((_, i) => i !== index));
-  };
-
-  // FAQ Handlers
-  const handleAddFaq = () => {
-    setFaqs([...faqs, { question: "", answer: "" }]);
-  };
-
-  const handleFaqChange = (index, field, value) => {
-    const updated = [...faqs];
-    updated[index][field] = value;
-    setFaqs(updated);
-  };
-
-  const handleRemoveFaq = (index) => {
-    setFaqs(faqs.filter((_, i) => i !== index));
-  };
-
   const handleSave = async (e) => {
     if (e) e.preventDefault();
-    if (!title.trim() || !slug.trim()) {
-      setError("Title and Slug are required.");
+    if (!title.trim()) {
+      setError("Post title is required.");
       return;
     }
 
@@ -160,220 +120,275 @@ export default function AdminEditorPage({ params }) {
     setError(null);
     setMessage(null);
 
-    try {
-      await saveBlogPost({
-        id: isNew ? undefined : id,
-        title,
-        slug,
-        excerpt,
-        category,
-        readTime,
-        coverImage,
-        authorName,
-        authorRole,
-        directAnswer,
-        keyTakeaways,
-        content,
-        published,
-        faqs,
-      });
+    const postData = {
+      id: isNew ? undefined : id,
+      title,
+      slug:
+        slug ||
+        title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)+/g, ""),
+      excerpt,
+      category,
+      readTime,
+      coverImage,
+      author: {
+        name: authorName,
+        role: authorRole,
+      },
+      directAnswer,
+      keyTakeaways: keyTakeaways.filter((t) => t.trim()),
+      content,
+      published,
+      faqs: faqs.filter((f) => f.question?.trim() && f.answer?.trim()),
+    };
 
-      setMessage("Blog post saved & updated successfully!");
-      setTimeout(() => {
-        router.push("/admin");
-      }, 1000);
+    try {
+      await saveBlogPost(postData);
+      setMessage("Post saved successfully!");
+      setTimeout(() => setMessage(null), 3000);
+      if (isNew) {
+        router.replace(`/admin/editor/${postData.slug}`);
+      }
     } catch (err) {
-      setError(
-        err.message || "Failed to save blog post. Verify Supabase connection."
-      );
+      setError("Failed to save post: " + err.message);
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
+  const handleAddFaq = () => {
+    setFaqs((prev) => [...prev, { question: "", answer: "" }]);
+  };
+
+  const handleRemoveFaq = (index) => {
+    setFaqs((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleFaqChange = (index, field, value) => {
+    setFaqs((prev) =>
+      prev.map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item
+      )
+    );
+  };
+
+  const handleAddTakeaway = () => {
+    setKeyTakeaways((prev) => [...prev, ""]);
+  };
+
+  const handleRemoveTakeaway = (index) => {
+    setKeyTakeaways((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleTakeawayChange = (index, value) => {
+    setKeyTakeaways((prev) =>
+      prev.map((item, idx) => (idx === index ? value : item))
+    );
+  };
+
+  // Strictly block rendering until authorized
+  if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-[#FDFDFD] flex items-center justify-center p-4">
-        <div className="text-center">
-          <div className="w-8 h-8 border-3 border-[#0089FF] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-sm text-slate-500 font-medium">Loading article data...</p>
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="flex items-center gap-3 text-slate-300 font-mono text-sm bg-slate-800/80 px-6 py-4 rounded-2xl border border-slate-700/60 shadow-xl">
+          <Loader2 className="w-5 h-5 animate-spin text-[#0089FF]" />
+          <span>Verifying Admin Authorization...</span>
         </div>
       </div>
     );
   }
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-slate-400 font-mono text-sm">
+        Loading post editor...
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-[#FDFDFD] text-slate-800 pb-24">
-      {/* Top Header Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <div className="min-h-screen bg-slate-900 text-slate-100 p-4 sm:p-8 font-sans">
+      <div className="max-w-5xl mx-auto space-y-6">
+        {/* Header */}
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-800/80 border border-slate-700/60 p-6 rounded-3xl backdrop-blur-xl">
           <div className="flex items-center gap-3">
             <Link
               href="/admin"
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+              className="p-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
             </Link>
-            <h1 className="font-bold text-slate-900 text-lg">
-              {isNew ? "Create New Article" : "Advanced Article Editor"}
-            </h1>
+            <div>
+              <h1 className="text-xl font-bold text-white tracking-tight">
+                {isNew ? "Create New Post" : `Editing: ${title || "Post"}`}
+              </h1>
+              <p className="text-xs text-slate-400">
+                SEO & GEO-optimized Blog Post Editor
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {slug && (
+            {!isNew && slug && (
               <Link
                 href={`/blog/${slug}`}
                 target="_blank"
-                className="text-xs font-semibold text-slate-600 hover:text-[#0089FF] transition-colors flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-100"
+                className="px-4 py-2.5 rounded-xl bg-slate-700/80 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors flex items-center gap-2"
               >
-                <Eye className="w-3.5 h-3.5" /> Preview
+                <Eye className="w-4 h-4" />
+                <span>Preview</span>
               </Link>
             )}
 
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-2 rounded-xl cursor-pointer">
-              <input
-                type="checkbox"
-                checked={published}
-                onChange={(e) => setPublished(e.target.checked)}
-                className="w-4 h-4 rounded text-[#0089FF] focus:ring-[#0089FF]"
-              />
-              Publish Post
-            </label>
-
             <button
+              type="button"
               onClick={handleSave}
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#0089FF] text-white text-sm font-semibold hover:bg-[#0076E0] transition-all shadow-md flex items-center gap-2 disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#0089FF] to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-sm font-semibold transition-all shadow-lg hover:shadow-blue-500/25 flex items-center gap-2 disabled:opacity-50"
             >
               {saving ? (
-                <>Saving...</>
+                <span className="flex items-center gap-2">
+                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Saving...
+                </span>
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  Save Post
+                  <span>Save Post</span>
                 </>
               )}
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Editor Body */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {message && (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
-            {message}
+          <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-sm flex items-center gap-2 animate-fade-in">
+            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span>{message}</span>
           </div>
         )}
 
         {error && (
-          <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-600" />
-            {error}
+          <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-center gap-2 animate-fade-in">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSave} className="space-y-8">
-          {/* Metadata & Media Section */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-            <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-4">
-              Article Metadata & SEO Info
+        <form onSubmit={handleSave} className="space-y-6">
+          {/* Main Post Settings Card */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-3xl p-6 space-y-5 backdrop-blur-xl">
+            <h2 className="text-base font-bold text-white border-b border-slate-700/60 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#0089FF]" />
+              Core Article Details & Metadata
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Article Title *
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                  Post Title *
                 </label>
                 <input
                   type="text"
                   value={title}
-                  onChange={(e) => handleTitleChange(e.target.value)}
-                  placeholder="e.g. How to Collect 5-Star Photo Reviews on Shopify"
-                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-900 font-semibold text-base"
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. How to Add Product Reviews to Shopify"
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
+                  required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  URL Slug *
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                  URL Slug (Auto-generated if empty)
                 </label>
                 <input
                   type="text"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  placeholder="how-to-collect-5-star-photo-reviews"
-                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-700 font-mono text-sm"
+                  placeholder="e.g. how-to-add-product-reviews-shopify"
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-slate-300 text-sm font-mono focus:outline-none focus:border-[#0089FF]"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                Meta Excerpt / Summary (140-160 chars)
+              </label>
+              <textarea
+                rows={2}
+                value={excerpt}
+                onChange={(e) => setExcerpt(e.target.value)}
+                placeholder="A compelling summary of the article..."
+                className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
                   Category
                 </label>
-                <input
-                  type="text"
+                <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  placeholder="Shopify Growth"
-                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm"
-                />
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
+                >
+                  <option value="Shopify Growth">Shopify Growth</option>
+                  <option value="Social Proof">Social Proof</option>
+                  <option value="Conversion Optimization">
+                    Conversion Optimization
+                  </option>
+                  <option value="App Reviews">App Reviews</option>
+                  <option value="Store Optimization">Store Optimization</option>
+                </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
                   Read Time
                 </label>
                 <input
                   type="text"
                   value={readTime}
                   onChange={(e) => setReadTime(e.target.value)}
-                  placeholder="5 min read"
-                  className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm"
+                  placeholder="e.g. 5 min read"
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-[#0089FF]" /> Author Name & Role
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                  Publication Status
                 </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="Trustie Team"
-                    className="w-full px-3 py-3 border border-slate-200 rounded-xl text-slate-800 text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={authorRole}
-                    onChange={(e) => setAuthorRole(e.target.value)}
-                    placeholder="E-Commerce Expert"
-                    className="w-full px-3 py-3 border border-slate-200 rounded-xl text-slate-800 text-xs"
-                  />
-                </div>
+                <select
+                  value={published ? "true" : "false"}
+                  onChange={(e) => setPublished(e.target.value === "true")}
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
+                >
+                  <option value="true">Published (Live)</option>
+                  <option value="false">Draft (Hidden)</option>
+                </select>
               </div>
             </div>
 
-            {/* Cover Image Input with Live Preview */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-1">
-                <ImageIcon className="w-3.5 h-3.5 text-[#0089FF]" /> Cover Image URL
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5 text-[#0089FF]" />
+                Cover Hero Image URL (Optional)
               </label>
               <input
                 type="text"
                 value={coverImage}
                 onChange={(e) => setCoverImage(e.target.value)}
-                placeholder="https://images.unsplash.com/photo-..."
-                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm mb-3"
+                placeholder="https://gnncqwaadhonofyyyiqd.supabase.co/storage/v1/object/public/blog-images/..."
+                className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-slate-300 text-sm font-mono focus:outline-none focus:border-[#0089FF]"
               />
-
               {coverImage && (
-                <div className="w-full h-36 rounded-xl overflow-hidden bg-slate-100 border border-slate-200">
+                <div className="mt-2 relative w-48 h-28 rounded-xl overflow-hidden border border-slate-700">
                   <img
                     src={coverImage}
                     alt="Cover preview"
@@ -382,154 +397,193 @@ export default function AdminEditorPage({ params }) {
                 </div>
               )}
             </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                Excerpt / Meta Description
-              </label>
-              <textarea
-                value={excerpt}
-                onChange={(e) => setExcerpt(e.target.value)}
-                rows={2}
-                placeholder="Brief summary for search engines and post previews..."
-                className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm"
-              />
-            </div>
-
-            {/* GEO Direct Answer Block */}
-            <div className="bg-[#0089FF]/5 border border-[#0089FF]/20 rounded-2xl p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="w-4 h-4 text-[#0089FF]" />
-                <label className="text-xs font-bold text-[#0089FF] uppercase tracking-wider">
-                  Google AI Overviews / Direct Answer Block (GEO)
-                </label>
-              </div>
-              <textarea
-                value={directAnswer}
-                onChange={(e) => setDirectAnswer(e.target.value)}
-                rows={3}
-                placeholder="A concise 2-3 sentence high-authority answer specifically designed to be extracted by Google AI Overviews..."
-                className="w-full px-4 py-3 border border-[#0089FF]/30 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm bg-white"
-              />
-            </div>
-
-            {/* Key Takeaways Section */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
-                  <ListOrdered className="w-3.5 h-3.5 text-[#0089FF]" /> Key Takeaways List
-                </label>
-                <button
-                  type="button"
-                  onClick={handleAddKeyTakeaway}
-                  className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 transition-colors"
-                >
-                  <Plus className="w-3 h-3" /> Add Takeaway
-                </button>
-              </div>
-
-              {keyTakeaways.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">No takeaways added yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {keyTakeaways.map((item, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={item}
-                        onChange={(e) => handleKeyTakeawayChange(idx, e.target.value)}
-                        placeholder={`Takeaway #${idx + 1}`}
-                        className="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-slate-800 text-sm bg-white focus:outline-none focus:border-[#0089FF]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveKeyTakeaway(idx)}
-                        className="p-2 text-slate-400 hover:text-red-600 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </div>
 
-          {/* Rich Content Editor */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-4">
-            <h2 className="text-lg font-bold text-slate-900 border-b border-slate-100 pb-4">
-              Article Content (WYSIWYG Visual Editor & HTML Source Switcher)
+          {/* Author Details Card */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-3xl p-6 space-y-4 backdrop-blur-xl">
+            <h2 className="text-base font-bold text-white border-b border-slate-700/60 pb-3 flex items-center gap-2">
+              <User className="w-4 h-4 text-[#0089FF]" />
+              Author Details
             </h2>
 
-            <BlogEditor content={content} onChange={(html) => setContent(html)} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                  Author Name
+                </label>
+                <input
+                  type="text"
+                  value={authorName}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  placeholder="e.g. Trustie Team"
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 uppercase tracking-wider">
+                  Author Role
+                </label>
+                <input
+                  type="text"
+                  value={authorRole}
+                  onChange={(e) => setAuthorRole(e.target.value)}
+                  placeholder="e.g. E-Commerce & Social Proof Specialist"
+                  className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
+                />
+              </div>
+            </div>
           </div>
 
-          {/* FAQs Section */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-[#0089FF]" />
-                <h2 className="text-lg font-bold text-slate-900">
-                  Article FAQs (Schema.org FAQPage)
-                </h2>
-              </div>
+          {/* Google AI Overview / GEO Direct Answer Card */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-3xl p-6 space-y-4 backdrop-blur-xl">
+            <h2 className="text-base font-bold text-white border-b border-slate-700/60 pb-3 flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+              Google AI Overview Direct Answer (GEO Optimization)
+            </h2>
+            <p className="text-xs text-slate-400">
+              Craft a concise 2-3 sentence high-authority answer specifically designed for Google AI Overviews and snippet extraction.
+            </p>
+            <textarea
+              rows={3}
+              value={directAnswer}
+              onChange={(e) => setDirectAnswer(e.target.value)}
+              placeholder="e.g. Adding product reviews to Shopify is best done using an automated app like Trustie Reviews..."
+              className="w-full px-4 py-3 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+
+          {/* Key Takeaways Card */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-3xl p-6 space-y-4 backdrop-blur-xl">
+            <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <ListOrdered className="w-4 h-4 text-[#0089FF]" />
+                Key Article Takeaways
+              </h2>
+              <button
+                type="button"
+                onClick={handleAddTakeaway}
+                className="text-xs text-[#0089FF] hover:underline flex items-center gap-1 font-semibold"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add Takeaway
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {keyTakeaways.map((takeaway, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={takeaway}
+                    onChange={(e) => handleTakeawayChange(idx, e.target.value)}
+                    placeholder={`Takeaway #${idx + 1}`}
+                    className="flex-1 px-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-[#0089FF]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveTakeaway(idx)}
+                    className="p-2.5 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Main TipTap HTML Article Content Editor */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-3xl p-6 space-y-4 backdrop-blur-xl">
+            <h2 className="text-base font-bold text-white border-b border-slate-700/60 pb-3">
+              Article Content (Rich Text Editor)
+            </h2>
+            <p className="text-xs text-slate-400">
+              Use the editor toolbar below to format headings, lead text, pro-tip boxes, blockquotes, and images.
+            </p>
+
+            <BlogEditor content={content} onChange={setContent} />
+          </div>
+
+          {/* Schema.org FAQ Section Card */}
+          <div className="bg-slate-800/80 border border-slate-700/60 rounded-3xl p-6 space-y-4 backdrop-blur-xl">
+            <div className="flex items-center justify-between border-b border-slate-700/60 pb-3">
+              <h2 className="text-base font-bold text-white flex items-center gap-2">
+                <HelpCircle className="w-4 h-4 text-emerald-400" />
+                Schema.org FAQ Section (Google People Also Ask)
+              </h2>
               <button
                 type="button"
                 onClick={handleAddFaq}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                className="text-xs text-emerald-400 hover:underline flex items-center gap-1 font-semibold"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add FAQ
               </button>
             </div>
 
-            {faqs.length === 0 ? (
-              <p className="text-xs text-slate-400 italic">
-                No FAQs added yet. Click "Add FAQ" to add schema questions.
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {faqs.map((faq, index) => (
-                  <div
-                    key={index}
-                    className="p-4 rounded-2xl bg-slate-50 border border-slate-200 relative group"
-                  >
+            <div className="space-y-4">
+              {faqs.map((faq, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl bg-slate-900/60 border border-slate-700 space-y-3 relative group"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold text-slate-400">
+                      FAQ #{idx + 1}
+                    </span>
                     <button
                       type="button"
-                      onClick={() => handleRemoveFaq(index)}
-                      className="absolute top-3 right-3 text-slate-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition-colors"
-                      title="Remove FAQ"
+                      onClick={() => handleRemoveFaq(idx)}
+                      className="text-red-400 hover:text-red-300 p-1 rounded-lg hover:bg-red-500/10 transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
-
-                    <div className="space-y-3 pr-8">
-                      <input
-                        type="text"
-                        value={faq.question}
-                        onChange={(e) =>
-                          handleFaqChange(index, "question", e.target.value)
-                        }
-                        placeholder={`Question #${index + 1}`}
-                        className="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-900 font-semibold text-sm bg-white"
-                      />
-                      <textarea
-                        value={faq.answer}
-                        onChange={(e) =>
-                          handleFaqChange(index, "answer", e.target.value)
-                        }
-                        rows={2}
-                        placeholder={`Answer #${index + 1}`}
-                        className="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0089FF] text-slate-800 text-sm bg-white"
-                      />
-                    </div>
                   </div>
-                ))}
-              </div>
-            )}
+
+                  <div>
+                    <input
+                      type="text"
+                      value={faq.question}
+                      onChange={(e) => handleFaqChange(idx, "question", e.target.value)}
+                      placeholder="Question (e.g. Is Trustie Reviews free for Shopify?)"
+                      className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-white text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+
+                  <div>
+                    <textarea
+                      rows={2}
+                      value={faq.answer}
+                      onChange={(e) => handleFaqChange(idx, "answer", e.target.value)}
+                      placeholder="Detailed answer..."
+                      className="w-full px-3.5 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-200 text-sm focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Bottom Save Action Bar */}
+          <div className="flex items-center justify-between pt-4 border-t border-slate-800">
+            <Link
+              href="/admin"
+              className="text-sm font-semibold text-slate-400 hover:text-white transition-colors"
+            >
+              Cancel & Return to Dashboard
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="px-8 py-3 rounded-xl bg-gradient-to-r from-[#0089FF] to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white text-sm font-semibold transition-all shadow-xl hover:shadow-blue-500/25 flex items-center gap-2 disabled:opacity-50"
+            >
+              {saving ? "Saving Changes..." : "Save Post Changes"}
+            </button>
           </div>
         </form>
-      </main>
+      </div>
     </div>
   );
 }
