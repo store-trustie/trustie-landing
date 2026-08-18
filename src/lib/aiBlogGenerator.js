@@ -145,16 +145,16 @@ Return ONLY a raw JSON object matching this EXACT structure (no markdown backtic
 }`;
 
   let postData = null;
-  let providerUsed = "Gemini 2.5 Flash (Free Tier)";
+  let providerUsed = "Gemini 3.6 Flash (Free Tier)";
 
   // ==========================================
-  // STAGE 1: Try Primary Gemini API (gemini-2.5-flash)
+  // STAGE 1: Try Primary Gemini API (gemini-3.6-flash)
   // ==========================================
   if (apiKey) {
     try {
-      apiDiagnosticLogs.push("⏳ [Stage 1] Connecting to Primary Gemini 2.5 Flash API...");
+      apiDiagnosticLogs.push("⏳ [Stage 1] Connecting to Primary Gemini 3.6 Flash API...");
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -172,15 +172,15 @@ Return ONLY a raw JSON object matching this EXACT structure (no markdown backtic
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
         if (text) {
           postData = parseAiJson(text, topicPrompt);
-          providerUsed = "Gemini 2.5 Flash (Free API Key)";
-          apiDiagnosticLogs.push("✅ [Stage 1] Success! Article generated with Gemini 2.5 Flash.");
+          providerUsed = "Gemini 3.6 Flash (Free API Key)";
+          apiDiagnosticLogs.push("✅ [Stage 1] Success! Article generated with Gemini 3.6 Flash.");
         }
       } else {
         const errText = await response.text();
-        apiDiagnosticLogs.push(`⚠️ [Stage 1] Gemini 2.5 Flash returned status ${response.status}: ${errText.substring(0, 120)}`);
+        apiDiagnosticLogs.push(`⚠️ [Stage 1] Gemini 3.6 Flash returned status ${response.status}: ${errText.substring(0, 120)}`);
       }
     } catch (e) {
-      apiDiagnosticLogs.push(`❌ [Stage 1] Gemini 2.5 Flash fetch error: ${e.message}`);
+      apiDiagnosticLogs.push(`❌ [Stage 1] Gemini 3.6 Flash fetch error: ${e.message}`);
     }
   }
 
@@ -197,7 +197,7 @@ Return ONLY a raw JSON object matching this EXACT structure (no markdown backtic
         location: vertexLocation,
       });
 
-      const vModels = ["gemini-2.5-flash", "gemini-1.5-pro", "gemini-1.5-flash"];
+      const vModels = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.5-flash-lite"];
       for (const vModel of vModels) {
         try {
           const vertexResponse = await vertexAi.models.generateContent({
