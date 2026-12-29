@@ -13,8 +13,8 @@ export default function JsonLd() {
       "@type": "AggregateOffer",
       "priceCurrency": "USD",
       "lowPrice": "0",
-      "highPrice": "29",
-      "offerCount": "2",
+      "highPrice": "99.90",
+      "offerCount": "6",
       "price": "0"
     },
     "author": {
@@ -95,7 +95,7 @@ export default function JsonLd() {
         "name": "Is there a free plan available?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes! Trustie offers a 100% Free Plan with essential features so you can start collecting and displaying reviews immediately. You can upgrade to Pro anytime as your business scales."
+          "text": "Yes! Trustie offers a Free Plan with essential features and 10 AI credits. You can upgrade to Pro ($9.90/month or $99.90/year with a 7-day free trial and 200 monthly AI credits) and purchase optional one-time AI credit packs anytime (50 credits for $4.99, 200 credits for $14.99, or 500 credits for $29.99)."
         }
       }
     ]

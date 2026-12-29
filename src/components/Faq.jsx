@@ -30,7 +30,7 @@ const faqData = [
   },
   {
     question: "Is there a free plan available?",
-    answer: "Yes! Trustie offers a 100% Free Plan with essential features so you can start collecting and displaying reviews immediately. You can upgrade to Pro anytime as your business scales."
+    answer: "Yes! Trustie offers a Free Plan with essential features and 10 AI credits. You can upgrade to Pro ($9.90/month or $99.90/year with a 7-day free trial and 200 monthly AI credits) and purchase optional one-time AI credit packs anytime (50 credits for $4.99, 200 credits for $14.99, or 500 credits for $29.99)."
   }
 ];
 
